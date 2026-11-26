@@ -1,0 +1,10 @@
+QT += widgets
+CONFIG += c++17 release
+CONFIG -= debug
+TEMPLATE = lib
+TARGET = SearchShelfNdd
+DESTDIR = ../dist
+SOURCES += SearchShelf.cpp
+HEADERS += Store.h pluginGl.h
+QMAKE_CXXFLAGS += /utf-8
+LIBS += -luser32

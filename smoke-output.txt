@@ -1,0 +1,32 @@
+CHECK DLL load
+CHECK plugin exports
+CHECK identify
+CHECK temp
+CHECK save
+CHECK roundtrip
+CHECK invalid escape
+CHECK failed write
+CHECK preserve
+CHECK v1 setup
+CHECK v1 load
+CHECK v1 backup
+CHECK attached
+CHECK no duplicate
+CHECK fields
+CHECK save UI
+CHECK save second
+CHECK filter
+CHECK single click preserves search
+CHECK double click fills
+CHECK filter intersection
+CHECK clear
+CHECK edit modal
+CHECK edit fields
+CHECK edit persists
+CHECK before select all
+CHECK after select all
+CHECK before delete click
+CHECK delete modal
+CHECK batch delete
+CHECK UI persistence
+PASS: config roundtrip, validation, failed write preservation, attach, save, literal filters, selection, fill, persistence

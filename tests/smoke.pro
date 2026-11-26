@@ -1,0 +1,9 @@
+QT += widgets
+CONFIG += console c++17 release
+CONFIG -= app_bundle debug
+TEMPLATE = app
+TARGET = smoke
+DESTDIR = ../dist
+SOURCES += smoke.cpp
+QMAKE_CXXFLAGS += /utf-8
+LIBS += -luser32
