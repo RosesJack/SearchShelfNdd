@@ -4,6 +4,10 @@ static void check(bool condition,const char* message) { std::cerr<<"CHECK "<<mes
 int main(int argc,char**argv) {
  QApplication app(argc,argv); QLibrary plugin(QCoreApplication::applicationDirPath()+"/SearchShelfNdd.dll");check(plugin.load(),"DLL load");auto identify=reinterpret_cast<bool(*)(NDD_PROC_DATA*)>(plugin.resolve("NDD_PROC_IDENTIFY"));check(identify&&plugin.resolve("NDD_PROC_MAIN"),"plugin exports");NDD_PROC_DATA info;check(identify(&info)&&!info.m_strPlugName.isEmpty(),"identify"); QTemporaryDir temp; check(temp.isValid(),"temp");
  config=(temp.path()+"/收藏.ini").toStdWString();
+ auto uiState=temp.path()+"/ui.ini";
+ check(loadShelfExpanded(uiState),"default expanded state");
+ check(saveShelfExpanded(uiState,false)&&!loadShelfExpanded(uiState),"persist collapsed state");
+ check(saveShelfExpanded(uiState,true)&&loadShelfExpanded(uiState),"persist expanded state");
  std::vector<Entry> original{{L"中文 \\d+\n",L"description\t",L"分类",L"legacy"}};
  check(save(config,original),"save");std::vector<Entry> result;check(load(config,result)&&result.size()==1&&result[0].keyword==original[0].keyword&&result[0].category==L"分类", "roundtrip");
  check(!decode(L"v:bad\\x",result[0].keyword),"invalid escape");
@@ -14,7 +18,7 @@ int main(int argc,char**argv) {
  auto table=shelf->findChild<QTableWidget*>();auto fields=shelf->findChildren<QLineEdit*>();check(fields.size()==3,"fields");
  // Repeated toggles must preserve the native pane and window size, including
  // after the user changes the overall window height.
- app.processEvents();auto toggle=host.findChild<QToolButton*>("SearchShelfCollapse");check(toggle,"toggle");
+ app.processEvents();auto toggle=host.findChild<QToolButton*>("SearchShelfCollapse");check(toggle,"toggle");toggle->setChecked(true);app.processEvents();
  auto verifyCycles=[&]{const QRect pane=center->geometry();const QPoint input=search->mapTo(&host,QPoint());const QSize size=host.size();
      for(int i=0;i<20;++i){toggle->setChecked(false);app.processEvents();check(search->mapTo(&host,QPoint())==input&&center->geometry()==pane,"collapse preserves native geometry");toggle->setChecked(true);app.processEvents();check(search->mapTo(&host,QPoint())==input&&center->geometry()==pane,"expand preserves native geometry");check(host.size()==size,"no cumulative window growth");}};
  verifyCycles();host.resize(host.width(),host.height()+100);app.processEvents();verifyCycles();
@@ -28,6 +32,13 @@ int main(int argc,char**argv) {
   table->selectRow(0);
  QTimer::singleShot(0,[&]{auto dlg=qobject_cast<QDialog*>(QApplication::activeModalWidget());check(dlg,"edit modal");auto inputs=dlg->findChildren<QLineEdit*>();check(inputs.size()>=2,"edit fields");inputs[0]->setText("renamed");auto combo=dlg->findChild<QComboBox*>();combo->setCurrentText(QString::fromUtf8("测试分类"));dlg->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();});click(QString::fromUtf8("编辑"));check(table->item(0,0)->text()=="renamed"&&table->item(0,2)->text()==QString::fromUtf8("测试分类"),"edit persists");
  check(table!=nullptr,"before select all");table->selectAll();check(true,"after select all");QTimer::singleShot(0,[&]{auto box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget());check(box,"delete modal");box->button(QMessageBox::Yes)->click();});check(true,"before delete click");click(QString::fromUtf8("删除"));check(table->rowCount()==0,"batch delete");
- auto saved=QCoreApplication::applicationDirPath()+"/plugin/config/SearchShelf.ini";check(load(saved.toStdWString(),result)&&result.empty(),"UI persistence");QFile::remove(saved);
+ auto saved=QCoreApplication::applicationDirPath()+"/plugin/config/SearchShelf.ini";check(load(saved.toStdWString(),result)&&result.empty(),"UI persistence");
+ toggle->setChecked(false);app.processEvents();check(!loadShelfExpanded(shelfStatePath()),"toggle saves state immediately");
+ QMainWindow reopened;reopened.setObjectName("FindWin");auto page=new QWidget;auto layout=new QVBoxLayout(page);auto input=new QComboBox;input->setObjectName("findComboBox");input->setEditable(true);layout->addWidget(input);reopened.setCentralWidget(page);attach();
+ auto restored=reopened.findChild<QToolButton*>("SearchShelfCollapse");check(restored&&!restored->isChecked()&&reopened.findChild<QDockWidget*>("SearchShelfDock")->isHidden(),"new window restores collapsed state");
+ // Simulate the host restoring an expanded-size window after plugin init.
+ reopened.resize(reopened.width(),reopened.height()+400);reopened.show();app.processEvents();app.processEvents();
+ check(reopened.height()==reopened.minimumSizeHint().height(),"startup collapsed state removes saved empty height");
+ QFile::remove(saved);QFile::remove(shelfStatePath());
  std::cout<<"PASS: config roundtrip, validation, failed write preservation, attach, save, literal filters, selection, fill, persistence"<<std::endl;
 }

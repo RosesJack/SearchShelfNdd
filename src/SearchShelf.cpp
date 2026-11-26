@@ -5,6 +5,18 @@
 #include "Store.h"
 class QsciScintilla;
 static QString qs(const std::wstring& s) { return QString::fromStdWString(s); }
+static QString shelfStatePath() {
+    return QFileInfo(qs(config)).dir().filePath("SearchShelf-ui.ini");
+}
+static bool loadShelfExpanded(const QString& path) {
+    QSettings settings(path,QSettings::IniFormat);
+    return settings.value("Shelf/expanded",true).toBool();
+}
+static bool saveShelfExpanded(const QString& path,bool expanded) {
+    QSettings settings(path,QSettings::IniFormat);
+    settings.setValue("Shelf/expanded",expanded);settings.sync();
+    return settings.status()==QSettings::NoError;
+}
 class Shelf : public QWidget {
     QMainWindow* host;
     QTableWidget* table;
@@ -121,6 +133,10 @@ static void syncShelfFont(QMainWindow* host, QDockWidget* dock) {
         table->setFont(listFont);
         table->setStyleSheet(QString("QTableWidget { font-size: %1; font-weight: normal; }").arg(listFont.pointSizeF()>0?QString::number(listFont.pointSizeF())+"pt":QString::number(listFont.pixelSize())+"px"));
         table->horizontalHeader()->setFont(font);
+        table->horizontalHeader()->setHighlightSections(false);
+        table->horizontalHeader()->setStyleSheet(QString("QHeaderView::section { font-family: '%1'; font-size: %2; font-weight: normal; }").arg(family,size));
+        for(int column=0;column<table->columnCount();++column)
+            if(auto item=table->horizontalHeaderItem(column))item->setFont(font);
         table->verticalHeader()->setDefaultSectionSize(QFontMetrics(font).height()+8);
     }
 }
@@ -148,13 +164,29 @@ class SearchWindowLayout : public QObject {
 public:
     SearchWindowLayout(QMainWindow* w,QToolButton* button):QObject(w),main(w),toggle(button),native(w->centralWidget()) {
         for(auto widget:native->findChildren<QWidget*>())widget->installEventFilter(this);
-        native->installEventFilter(this);main->installEventFilter(this);update();
+        native->installEventFilter(this);main->installEventFilter(this);
+        if(auto tabs=native->findChild<QTabWidget*>("findinfilesTab"))
+            connect(tabs,&QTabWidget::currentChanged,this,[this]{update();});
+        update();
     }
     void update() {
+        // The host may restore its saved window geometry after plugin startup.
+        // Apply the collapsed height only after that first visible layout.
+        if(main->property("searchShelfStartupCollapsed").toBool()&&main->isVisible()) {
+            main->setProperty("searchShelfStartupCollapsed",false);
+            main->layout()->activate();
+            main->resize(main->width(),main->minimumSizeHint().height());
+        }
+        auto tabs=native->findChild<QTabWidget*>("findinfilesTab");
+        bool supported=!tabs||tabs->currentIndex()==0||tabs->currentIndex()==1;
+        toggle->setVisible(supported);if(!supported)return;
         toggle->adjustSize();
         int y=native->height()-toggle->height()-8;
-        for(auto label:native->findChildren<QLabel*>()) {
-            if(label->isVisibleTo(native)&&(label->objectName()=="label_7"||label->text().contains(QString::fromUtf8("透明值")))) {
+        // Always use the find page as the anchor, even while it is hidden.
+        // This keeps exactly the same coordinates on find and replace.
+        QWidget* anchor=tabs&&tabs->count()>0?tabs->widget(0):native;
+        for(auto label:anchor->findChildren<QLabel*>()) {
+            if(label->objectName()=="label_7"||label->text().contains(QString::fromUtf8("透明值"))) {
                 y=label->mapTo(native,QPoint(0,0)).y()+(label->height()-toggle->height())/2;break;
             }
         }
@@ -181,7 +213,7 @@ static void attach() {
         auto title=new QWidget(dock);auto titleLayout=new QHBoxLayout(title);titleLayout->setContentsMargins(6,2,6,2);
         titleLayout->addWidget(new QLabel(QString::fromUtf8("关键词收藏"),title));dock->setTitleBarWidget(title);
         auto native=main->centralWidget();
-        auto collapse=new QToolButton(native);collapse->setObjectName("SearchShelfCollapse");collapse->setCheckable(true);collapse->setChecked(true);collapse->setText(QString::fromUtf8("收起 ▲"));collapse->setToolTip(QString::fromUtf8("收起或展开关键词收藏"));
+        auto collapse=new QToolButton(native);collapse->setObjectName("SearchShelfCollapse");collapse->setCheckable(true);collapse->setChecked(true);collapse->setArrowType(Qt::UpArrow);collapse->setToolTip(QString::fromUtf8("收起或展开关键词收藏"));
         collapse->setFont(main->findChild<QLabel*>("label")?main->findChild<QLabel*>("label")->font():main->font());collapse->setMinimumHeight(QFontMetrics(collapse->font()).height()+10);collapse->show();
         new SearchWindowLayout(main,collapse);
         main->setMaximumHeight(QWIDGETSIZE_MAX);main->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
@@ -197,9 +229,11 @@ static void attach() {
         SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
         main->setStyleSheet(main->styleSheet()+"\nQMainWindow#FindWin::separator { height: 0px; width: 0px; background: transparent; }");
         syncShelfFont(main,dock);
-        QObject::connect(collapse,&QToolButton::toggled,dock,[main,dock,collapse](bool expanded){
+        const QString statePath=shelfStatePath();
+        const bool initiallyExpanded=loadShelfExpanded(statePath);
+        QObject::connect(collapse,&QToolButton::toggled,dock,[main,dock,collapse,statePath](bool expanded){
             const int windowHeight=main->height();
-            collapse->setText(QString::fromUtf8(expanded?"收起 ▲":"展开 ▼"));
+            collapse->setArrowType(expanded?Qt::UpArrow:Qt::DownArrow);
             if(!expanded){
                 int contentHeight=dock->height();dock->setProperty("expandedContentHeight",contentHeight);
                 dock->hide();main->layout()->activate();
@@ -208,8 +242,22 @@ static void attach() {
                 dock->show();main->layout()->activate();
                 main->resize(main->width(),windowHeight+qMax(160,dock->property("expandedContentHeight").toInt()));
             }
+            if(!saveShelfExpanded(statePath,expanded))
+                QMessageBox::warning(main,QString::fromUtf8("搜索收藏"),QString::fromUtf8("无法保存展开状态：\n")+statePath);
         });
         main->resize(qMax(main->width(),860),main->height()+300);
+        if(!initiallyExpanded) {
+            QSignalBlocker blocker(collapse);collapse->setChecked(false);collapse->setArrowType(Qt::DownArrow);
+            dock->hide();main->layout()->activate();
+            main->resize(main->width(),main->minimumSizeHint().height());
+            main->setProperty("searchShelfStartupCollapsed",true);
+            QTimer::singleShot(0,main,[main]{
+                if(main->isVisible()&&main->property("searchShelfStartupCollapsed").toBool()) {
+                    main->setProperty("searchShelfStartupCollapsed",false);main->layout()->activate();
+                    main->resize(main->width(),main->minimumSizeHint().height());
+                }
+            });
+        }
         if(main->screen()){auto available=main->screen()->availableGeometry();auto pos=main->pos();main->move(qBound(available.left(),pos.x(),qMax(available.left(),available.right()-main->width()-16)),qBound(available.top(),pos.y(),qMax(available.top(),available.bottom()-main->height()-48)));}
     }
 }
