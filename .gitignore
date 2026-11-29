@@ -1,0 +1,5 @@
+/tools/
+/build/
+/build-test/
+*.7z
+*.log

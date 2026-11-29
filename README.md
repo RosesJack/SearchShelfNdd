@@ -1,10 +1,23 @@
-# SearchShelf：Notepad-- 搜索关键词收藏
+﻿# SearchShelf：Notepad-- 搜索关键词收藏
 
-适配 Windows x64 Notepad-- 3.9.2（Qt 5.15.2 / MSVC）。参考 `D:\ccwork\notepad_plug\notepad_plug` 的 SearchShelf 实现，复用其 UTF-16 INI 序列化、解析、原子替换及 v1 配置备份逻辑；Qt 界面按 Notepad-- 插件接口重新实现。
+适配 Windows x64 Notepad-- 3.9.2（Qt 5.15.2 / MSVC）。参考原 Notepad++ SearchShelf 插件实现，复用其 UTF-16 INI 序列化、解析、原子替换及 v1 配置备份逻辑；Qt 界面按 Notepad-- 插件接口重新实现。
+
+## 下载
+
+最新发布：**v1.0.0 · 2026-11-29 · Windows x64**，适用于 Notepad-- 3.9.2。
+
+| 文件 | 下载入口 |
+| --- | --- |
+| 完整安装包（推荐） | [SearchShelfNdd v1.0.0 · 2026-11-29 · ZIP](https://github.com/RosesJack/SearchShelfNddNotepad--/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd-v1.0.0-2026-11-29-win64.zip) |
+| 单独插件 DLL | [SearchShelfNdd.dll · v1.0.0 · 2026-11-29](https://github.com/RosesJack/SearchShelfNddNotepad--/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd.dll) |
+| SHA-256 校验值 | [SHA256SUMS.txt](releases/2026-11-29-v1.0.0/SHA256SUMS.txt) |
+| 版本说明及全部文件 | [2026-11-29 · v1.0.0 发布目录](releases/2026-11-29-v1.0.0/) |
+
+发布文件统一保存在 [`releases/`](releases/) 中，按日期和版本号归档。
 
 ## 使用
 
-将 `dist\SearchShelfNdd.dll` 放入 Notepad-- 安装目录的 `plugin` 文件夹，重新启动程序。按 Ctrl+F，原生搜索窗口底部会显示收藏区。
+下载上方 ZIP 并解压，将其中 `plugin/SearchShelfNdd.dll` 放入 Notepad-- 安装目录的 `plugin` 文件夹，重新启动程序。按 Ctrl+F，原生搜索窗口底部会显示收藏区。
 
 - 原搜索框输入关键词，填写描述，点击“保存”。同名关键词更新描述并保留分类。
 - 单击仅选择，双击将关键词填入原搜索框，不自动执行搜索。搜索选项沿用宿主当前设置。
@@ -31,3 +44,13 @@
 已在所提供的 Notepad-- 3.9.2 便携版中加载 DLL 并检查真实搜索窗口布局。自动回归已通过 DLL 导出接口、中文及控制字符读写、v1 升级备份、失败写入保护、重复挂载保护、保存、组合筛选、双击填入、编辑分类、批量删除与持久化。Qt 5.15.2 的 offscreen/minimal 平台在弹出 QMessageBox 时发生崩溃，测试使用 Windows 平台通过。导入导出复用原插件格式处理，尚未逐个手工验收所有文件对话框与主题/DPI 组合。
 
 展开／收起状态会即时保存在收藏配置同目录的 SearchShelf-ui.ini 中，关闭搜索窗口或重启应用后恢复。收起启动时会同步恢复紧凑高度，避免保留展开时的空白区域。
+
+## 生成发布产物
+
+先运行 `build.ps1` 编译并通过回归检查，再运行：
+
+```powershell
+.\package.ps1 -Version 1.0.0 -ReleaseDate 2026-11-29
+```
+
+产物生成到 `releases/2026-11-29-v1.0.0/`，包含 ZIP、DLL、校验值和版本说明。后续发版更换日期与版本号，并同步更新本页下载入口；版本号需与源码中插件声明一致。将 README 和对应发布目录一起提交到 GitHub 后，上方链接即可下载。
