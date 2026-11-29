@@ -1,4 +1,4 @@
-﻿# SearchShelf：Notepad-- 搜索关键词收藏
+# SearchShelf：Notepad-- 搜索关键词收藏
 
 适配 Windows x64 Notepad-- 3.9.2（Qt 5.15.2 / MSVC）。参考原 Notepad++ SearchShelf 插件实现，复用其 UTF-16 INI 序列化、解析、原子替换及 v1 配置备份逻辑；Qt 界面按 Notepad-- 插件接口重新实现。
 
@@ -8,8 +8,8 @@
 
 | 文件 | 下载入口 |
 | --- | --- |
-| 完整安装包（推荐） | [SearchShelfNdd v1.0.0 · 2026-11-29 · ZIP](https://github.com/RosesJack/SearchShelfNddNotepad--/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd-v1.0.0-2026-11-29-win64.zip) |
-| 单独插件 DLL | [SearchShelfNdd.dll · v1.0.0 · 2026-11-29](https://github.com/RosesJack/SearchShelfNddNotepad--/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd.dll) |
+| 完整安装包（推荐） | [SearchShelfNdd v1.0.0 · 2026-11-29 · ZIP](https://github.com/RosesJack/SearchShelfNdd/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd-v1.0.0-2026-11-29-win64.zip) |
+| 单独插件 DLL | [SearchShelfNdd.dll · v1.0.0 · 2026-11-29](https://github.com/RosesJack/SearchShelfNdd/raw/refs/heads/main/releases/2026-11-29-v1.0.0/SearchShelfNdd.dll) |
 | SHA-256 校验值 | [SHA256SUMS.txt](releases/2026-11-29-v1.0.0/SHA256SUMS.txt) |
 | 版本说明及全部文件 | [2026-11-29 · v1.0.0 发布目录](releases/2026-11-29-v1.0.0/) |
 
